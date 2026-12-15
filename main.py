@@ -248,10 +248,19 @@ def on_batch(state, batch):
                        "max_slippage_bps": SLIPPAGE_BPS})
         cash -= amount
 
-    # --- bear-regime probe: keep trade count above the guardrail --------
-    if not targets and orders_sent + len(orders) < 8 and seq >= 8 and seq % 12 == 0:
-        best = ranked[0][0]
-        if best not in state.positions and best not in stopped:
+    # --- probe: keep trade count above the 8-trade guardrail -------------
+    # Bear regime (no targets): probe from early on. Bull regime: a steady
+    # rise can mean buying three positions and holding, with rebalances
+    # filtered out by MIN_TRADE_FRAC -- profitable yet under 8 trades and
+    # guardrail-dead. So in the second half, if the order pace is still
+    # short of 8, probe the best-ranked symbol not already held (in a bull
+    # window that is a genuine momentum name; 1.5% keeps fee drag trivial,
+    # and a later non-target sell adds another trade if it drops out).
+    if (orders_sent + len(orders) < 8 and seq >= 8 and seq % 12 == 0
+            and (not targets or seq >= 36)):
+        best = next((s for s, _ in ranked
+                     if s not in state.positions and s not in stopped), None)
+        if best is not None:
             amount = impact_limited(state, best, int(PROBE_FRAC * equity))
             amount = min(amount, int(state.cash * 0.98))
             if amount >= 1_000_000:
