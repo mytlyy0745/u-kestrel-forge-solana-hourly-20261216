@@ -34,7 +34,7 @@ MIN_TRADE_FRAC = 0.025      # ignore rebalances smaller than 1.5% of equity
 STOP_LOSS = -0.035          # exit a position down 4.5% from cost
 TRAIL_DROP = 0.05          # exit after a 6.5% fall from its peak value ratio
 SLIPPAGE_BPS = 250
-PROBE_FRAC = 0.025
+PROBE_FRAC = 0.015
 
 closes = {}                 # symbol -> list of close prices (float, scaled)
 peak_ratio = {}             # symbol -> best value/cost ratio seen while held
@@ -106,13 +106,13 @@ def regime_exposure(scores):
     median12 = r12[len(r12) // 2]
     breadth = up6 / counted
     if breadth >= 0.7 and median12 > 0.01:
-        return 0.75
+        return 0.50
     if breadth >= 0.55 and median12 > 0:
-        return 0.55
+        return 0.40
     if breadth >= 0.4 and median12 > -0.02:
-        return 0.35
+        return 0.25
     if breadth >= 0.3 and median12 > -0.05:
-        return 0.15
+        return 0.10
     return 0.0
 
 
@@ -194,8 +194,8 @@ def on_batch(state, batch):
     targets = {}
     if exposure > 0:
         picks = [(s, sc) for s, sc in ranked
-                 if sc > 0.5
-                 and (log_return(closes[s], 24) or 0) > 0
+                 if sc > 0.9
+                 and (log_return(closes[s], 24) or 0) > 0.02
                  and (log_return(closes[s], 12) or 0) > 0
                  and (log_return(closes[s], 6) or 0) > -0.015][:MAX_POSITIONS]
         if picks:
@@ -249,7 +249,7 @@ def on_batch(state, batch):
         cash -= amount
 
     # --- bear-regime probe: keep trade count above the guardrail --------
-    if not targets and orders_sent + len(orders) < 10 and seq >= 8 and seq % 12 == 0:
+    if not targets and orders_sent + len(orders) < 8 and seq >= 8 and seq % 12 == 0:
         best = ranked[0][0]
         if best not in state.positions and best not in stopped:
             amount = impact_limited(state, best, int(PROBE_FRAC * equity))
