@@ -106,13 +106,13 @@ def regime_exposure(scores):
     median12 = r12[len(r12) // 2]
     breadth = up6 / counted
     if breadth >= 0.7 and median12 > 0.01:
-        return 0.60
+        return 0.75
     if breadth >= 0.55 and median12 > 0:
-        return 0.45
+        return 0.55
     if breadth >= 0.4 and median12 > -0.02:
-        return 0.28
+        return 0.35
     if breadth >= 0.3 and median12 > -0.05:
-        return 0.12
+        return 0.15
     return 0.0
 
 
@@ -193,7 +193,11 @@ def on_batch(state, batch):
 
     targets = {}
     if exposure > 0:
-        picks = [(s, sc) for s, sc in ranked if sc > 0.6 and (log_return(closes[s], 12) or 0) > 0 and (log_return(closes[s], 6) or 0) > -0.01][:MAX_POSITIONS]
+        picks = [(s, sc) for s, sc in ranked
+                 if sc > 0.5
+                 and (log_return(closes[s], 24) or 0) > 0
+                 and (log_return(closes[s], 12) or 0) > 0
+                 and (log_return(closes[s], 6) or 0) > -0.015][:MAX_POSITIONS]
         if picks:
             raw = {s: max(sc, 0.2) * min(1.0, max(0.35, 0.015 / hourly_vol(closes[s]))) for s, sc in picks}
             total = sum(raw.values())
