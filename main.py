@@ -106,11 +106,11 @@ def regime_exposure(scores):
     median12 = r12[len(r12) // 2]
     breadth = up6 / counted
     if breadth >= 0.7 and median12 > 0.01:
-        return 0.80
+        return 0.65
     if breadth >= 0.55 and median12 > 0:
-        return 0.60
+        return 0.50
     if breadth >= 0.4 and median12 > -0.02:
-        return 0.35
+        return 0.30
     if breadth >= 0.3 and median12 > -0.05:
         return 0.12
     return 0.0
