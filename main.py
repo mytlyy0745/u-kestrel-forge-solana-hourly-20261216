@@ -27,12 +27,12 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bars
 
-REBALANCE_EVERY = 4
+REBALANCE_EVERY = 6
 MAX_POSITIONS = 3
 WEIGHT_CAP = 0.235          # stay safely under the 25% cap after price drift
-MIN_TRADE_FRAC = 0.015      # ignore rebalances smaller than 1.5% of equity
-STOP_LOSS = -0.045          # exit a position down 4.5% from cost
-TRAIL_DROP = 0.065          # exit after a 6.5% fall from its peak value ratio
+MIN_TRADE_FRAC = 0.025      # ignore rebalances smaller than 1.5% of equity
+STOP_LOSS = -0.035          # exit a position down 4.5% from cost
+TRAIL_DROP = 0.05          # exit after a 6.5% fall from its peak value ratio
 SLIPPAGE_BPS = 250
 PROBE_FRAC = 0.025
 
@@ -101,18 +101,18 @@ def regime_exposure(scores):
             if b > 0:
                 up6 += 1
     if not r12 or counted == 0:
-        return 0.45
+        return 0.30
     r12.sort()
     median12 = r12[len(r12) // 2]
     breadth = up6 / counted
     if breadth >= 0.7 and median12 > 0.01:
-        return 0.90
+        return 0.60
     if breadth >= 0.55 and median12 > 0:
-        return 0.70
-    if breadth >= 0.4 and median12 > -0.02:
         return 0.45
+    if breadth >= 0.4 and median12 > -0.02:
+        return 0.28
     if breadth >= 0.3 and median12 > -0.05:
-        return 0.22
+        return 0.12
     return 0.0
 
 
@@ -193,9 +193,9 @@ def on_batch(state, batch):
 
     targets = {}
     if exposure > 0:
-        picks = [(s, sc) for s, sc in ranked if sc > 0.15][:MAX_POSITIONS]
+        picks = [(s, sc) for s, sc in ranked if sc > 0.6 and (log_return(closes[s], 12) or 0) > 0 and (log_return(closes[s], 6) or 0) > -0.01][:MAX_POSITIONS]
         if picks:
-            raw = {s: max(sc, 0.2) for s, sc in picks}
+            raw = {s: max(sc, 0.2) * min(1.0, max(0.35, 0.015 / hourly_vol(closes[s]))) for s, sc in picks}
             total = sum(raw.values())
             for s, w in raw.items():
                 targets[s] = min(WEIGHT_CAP, exposure * w / total)
