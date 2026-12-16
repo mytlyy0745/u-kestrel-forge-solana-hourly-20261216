@@ -193,11 +193,19 @@ def on_batch(state, batch):
 
     targets = {}
     if exposure > 0:
-        picks = [(s, sc) for s, sc in ranked
-                 if sc > 0.8
-                 and (log_return(closes[s], 24) or 0) > 0.02
-                 and (log_return(closes[s], 12) or 0) > 0
-                 and (log_return(closes[s], 6) or 0) > -0.015][:MAX_POSITIONS]
+        eligible = [(s, sc) for s, sc in ranked
+                    if sc > 0.8
+                    and (log_return(closes[s], 24) or 0) > 0.02
+                    and (log_return(closes[s], 12) or 0) > 0
+                    and (log_return(closes[s], 6) or 0) > -0.015]
+        # Incumbency bonus for pick selection only (sizing below still uses
+        # the raw score): rotating out of a held name pays sell impact plus
+        # buy fee/impact, and the replacement pays flattening impact at the
+        # end, so a challenger must beat a held name by a clear margin --
+        # not by score noise -- to force that round trip. A held name that
+        # falls below the eligibility thresholds above still exits.
+        eligible.sort(key=lambda kv: (-(kv[1] + (0.3 if kv[0] in state.positions else 0.0)), kv[0]))
+        picks = eligible[:MAX_POSITIONS]
         if picks:
             raw = {s: max(sc, 0.2) * min(1.0, max(0.35, 0.015 / hourly_vol(closes[s]))) for s, sc in picks}
             total = sum(raw.values())
